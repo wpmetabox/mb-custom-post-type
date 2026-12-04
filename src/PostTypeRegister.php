@@ -126,6 +126,7 @@ class PostTypeRegister extends Register {
 		self::sanitize_labels( $settings );
 		$this->parse_archive_slug( $settings );
 		$this->parse_show_in_menu( $settings );
+		$this->parse_ep_mask( $settings );
 
 		if ( $this->has_font_awesome( $settings ) ) {
 			$this->add_font_awesome_hooks();
@@ -314,6 +315,48 @@ class PostTypeRegister extends Register {
 			return;
 		}
 		Arr::set( $settings, 'has_archive', $settings['archive_slug'] );
+	}
+
+	/**
+	 * Convert the endpoint mask constant name to its integer value.
+	 *
+	 * WordPress does not resolve string constants passed in rewrite['ep_mask'].
+	 */
+	private function parse_ep_mask( array &$settings ): void {
+		$ep_mask = Arr::get( $settings, 'rewrite.ep_mask' );
+
+		// Keep already-resolved integer values from imported data.
+		if ( is_int( $ep_mask ) ) {
+			return;
+		}
+
+		// Whitelist to avoid resolving arbitrary constants from imported data.
+		$constants = [
+			'EP_NONE',
+			'EP_PERMALINK',
+			'EP_ATTACHMENT',
+			'EP_DATE',
+			'EP_YEAR',
+			'EP_MONTH',
+			'EP_DAY',
+			'EP_ROOT',
+			'EP_COMMENTS',
+			'EP_SEARCH',
+			'EP_CATEGORIES',
+			'EP_TAGS',
+			'EP_AUTHORS',
+			'EP_PAGES',
+			'EP_ALL_ARCHIVES',
+			'EP_ALL',
+		];
+
+		if ( in_array( $ep_mask, $constants, true ) ) {
+			Arr::set( $settings, 'rewrite.ep_mask', constant( $ep_mask ) );
+			return;
+		}
+
+		// Empty or invalid value: let WordPress use its default.
+		unset( $settings['rewrite']['ep_mask'] );
 	}
 
 	private function parse_show_in_menu( array &$settings ): void {

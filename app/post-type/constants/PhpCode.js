@@ -69,6 +69,9 @@ const rewrite = settings => {
 		value.push( text( settings.rewrite, 'slug' ) );
 	}
 	value.push( general( settings.rewrite, 'with_front' ) );
+	if ( settings.rewrite.ep_mask ) {
+		value.push( general( settings.rewrite, 'ep_mask' ) );
+	}
 
 	return `'rewrite'${ spaces( settings, 'rewrite' ) } => [
 			${ value.join( ",\n\t\t\t" ) },
