@@ -64,12 +64,13 @@ const archive = settings => {
 };
 
 const rewrite = settings => {
-	let value = [];
+	const value = [];
 	if ( settings.rewrite.slug ) {
 		value.push( text( settings.rewrite, 'slug' ) );
 	}
 	value.push( general( settings.rewrite, 'with_front' ) );
-	if ( ![ '', null, undefined ].includes( settings.rewrite.ep_mask ) ) {
+	const mask = settings.rewrite.ep_mask;
+	if ( MBCPT.ep_mask_options.includes( mask ) || typeof mask === 'number' ) {
 		value.push( general( settings.rewrite, 'ep_mask' ) );
 	}
 
