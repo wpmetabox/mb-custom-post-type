@@ -380,24 +380,7 @@ const CapabilityControls = [
 
 const EpMaskControls = [
 	{ value: '', label: __( 'Default (EP_PERMALINK)', 'mb-custom-post-type' ) },
-	...[
-		'EP_NONE',
-		'EP_PERMALINK',
-		'EP_ATTACHMENT',
-		'EP_DATE',
-		'EP_YEAR',
-		'EP_MONTH',
-		'EP_DAY',
-		'EP_ROOT',
-		'EP_COMMENTS',
-		'EP_SEARCH',
-		'EP_CATEGORIES',
-		'EP_TAGS',
-		'EP_AUTHORS',
-		'EP_PAGES',
-		'EP_ALL_ARCHIVES',
-		'EP_ALL',
-	].map( value => ( { value, label: value } ) ),
+	...MBCPT.ep_mask_options.map( value => ( { value, label: value } ) ),
 ];
 
 export const AdvancedControls = [
