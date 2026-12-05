@@ -100,6 +100,7 @@ class Edit {
 			];
 			$vars['menu_position_options'] = $this->get_menu_position_options();
 			$vars['menu_parents']          = $this->get_menu_parents();
+			$vars['ep_mask_options']       = PostTypeRegister::EP_MASKS;
 		}
 
 		if ( 'mb-taxonomy' === get_current_screen()->id ) {
