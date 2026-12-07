@@ -1,6 +1,7 @@
 <?php
 namespace MBCPT;
 
+use WP_Post;
 use WP_Query;
 
 class PostTypeReorder {
@@ -295,12 +296,7 @@ class PostTypeReorder {
 	}
 
 	public function order_previous_post_sort( string $orderby ): string {
-		global $post;
-
-		if ( ! empty( $post->post_type ) && $this->reorderable( $post->post_type ) ) {
-			$orderby = 'ORDER BY p.menu_order ASC LIMIT 1';
-		}
-		return $orderby;
+		return $this->adjacent_orderby( $orderby, 'ASC' );
 	}
 
 	public function order_next_post_where( string $where ): string {
@@ -308,34 +304,43 @@ class PostTypeReorder {
 	}
 
 	public function order_next_post_sort( string $orderby ): string {
-		global $post;
-
-		if ( ! empty( $post->post_type ) && $this->reorderable( $post->post_type ) ) {
-			$orderby = 'ORDER BY p.menu_order DESC LIMIT 1';
-		}
-		return $orderby;
+		return $this->adjacent_orderby( $orderby, 'DESC' );
 	}
 
 	/**
 	 * Core matches the adjacent post by post_date, and since 6.9 by ID when the dates are equal.
-	 * Reorderable types match menu_order instead: previous is greater, next is smaller.
+	 * Reorderable types do the same with menu_order, so equal orders still resolve to one neighbor.
 	 */
 	private function replace_adjacent_date_compare( string $where, string $order_operator ): string {
-		global $post;
+		$post = $this->reorderable_post();
 
-		if ( $post && $post->post_type && $this->reorderable( $post->post_type ) ) {
-			$date_operator = preg_quote( $order_operator === '>' ? '<' : '>', '/' );
-			$date          = "p\\.post_date\\s*$date_operator\\s*'[^']+'";
-			$patterns      = [
-				"/\\($date\\s+OR\\s+\\(p\\.post_date\\s*=\\s*'[^']+'\\s+AND\\s+p\\.ID\\s*$date_operator\\s*\\d+\\)\\)/i",
-				"/$date/i",
-			];
-			$replaced      = preg_replace( $patterns, "p.menu_order $order_operator " . (int) $post->menu_order, $where, 1 );
+		if ( $post ) {
+			$date_op     = preg_quote( $order_operator === '>' ? '<' : '>', '/' );
+			$date        = "p\\.post_date\\s*$date_op\\s*'[^']+'";
+			$id_part     = "\\s+OR\\s+\\(p\\.post_date\\s*=\\s*'[^']+'\\s+AND\\s+p\\.ID\\s*$date_op\\s*\\d+\\)";
+			$pattern     = "/\\(?$date(?:$id_part\\))?\\)?/i";
+			$menu_order  = (int) $post->menu_order;
+			$post_id     = (int) $post->ID;
+			$replacement = "(p.menu_order $order_operator $menu_order OR (p.menu_order = $menu_order AND p.ID $order_operator $post_id))";
 
-			return $replaced ?: $where;
+			return preg_replace( $pattern, $replacement, $where, 1 ) ?? $where;
 		}
 
 		return $where;
+	}
+
+	private function adjacent_orderby( string $orderby, string $direction ): string {
+		if ( $this->reorderable_post() ) {
+			return "ORDER BY p.menu_order $direction, p.ID $direction LIMIT 1";
+		}
+
+		return $orderby;
+	}
+
+	private function reorderable_post(): ?WP_Post {
+		global $post;
+
+		return $post && $post->post_type && $this->reorderable( $post->post_type ) ? $post : null;
 	}
 
 	private function reorderable( string $post_type ): bool {
