@@ -291,12 +291,7 @@ class PostTypeReorder {
 	}
 
 	public function order_previous_post_where( string $where ): string {
-		global $post;
-
-		if ( ! empty( $post->post_type ) && $this->reorderable( $post->post_type ) ) {
-			$where = preg_replace( "/p.post_date < \'[0-9\-\s\:]+\'/i", "p.menu_order > '" . $post->menu_order . "'", $where );
-		}
-		return $where;
+		return $this->replace_adjacent_date_compare( $where, '>' );
 	}
 
 	public function order_previous_post_sort( string $orderby ): string {
@@ -309,12 +304,7 @@ class PostTypeReorder {
 	}
 
 	public function order_next_post_where( string $where ): string {
-		global $post;
-
-		if ( ! empty( $post->post_type ) && $this->reorderable( $post->post_type ) ) {
-			$where = preg_replace( "/p.post_date > \'[0-9\-\s\:]+\'/i", "p.menu_order < '" . $post->menu_order . "'", $where );
-		}
-		return $where;
+		return $this->replace_adjacent_date_compare( $where, '<' );
 	}
 
 	public function order_next_post_sort( string $orderby ): string {
@@ -324,6 +314,28 @@ class PostTypeReorder {
 			$orderby = 'ORDER BY p.menu_order DESC LIMIT 1';
 		}
 		return $orderby;
+	}
+
+	/**
+	 * Core matches the adjacent post by post_date, and since 6.9 by ID when the dates are equal.
+	 * Reorderable types match menu_order instead: previous is greater, next is smaller.
+	 */
+	private function replace_adjacent_date_compare( string $where, string $order_operator ): string {
+		global $post;
+
+		if ( $post && $post->post_type && $this->reorderable( $post->post_type ) ) {
+			$date_operator = preg_quote( $order_operator === '>' ? '<' : '>', '/' );
+			$date          = "p\\.post_date\\s*$date_operator\\s*'[^']+'";
+			$patterns      = [
+				"/\\($date\\s+OR\\s+\\(p\\.post_date\\s*=\\s*'[^']+'\\s+AND\\s+p\\.ID\\s*$date_operator\\s*\\d+\\)\\)/i",
+				"/$date/i",
+			];
+			$replaced      = preg_replace( $patterns, "p.menu_order $order_operator " . (int) $post->menu_order, $where, 1 );
+
+			return $replaced ?: $where;
+		}
+
+		return $where;
 	}
 
 	private function reorderable( string $post_type ): bool {
