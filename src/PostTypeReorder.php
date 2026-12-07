@@ -312,21 +312,23 @@ class PostTypeReorder {
 	 * Reorderable types do the same with menu_order, so equal orders still resolve to one neighbor.
 	 */
 	private function replace_adjacent_date_compare( string $where, string $order_operator ): string {
+
 		$post = $this->reorderable_post();
 
-		if ( $post ) {
-			$date_op     = preg_quote( $order_operator === '>' ? '<' : '>', '/' );
-			$date        = "p\\.post_date\\s*$date_op\\s*'[^']+'";
-			$id_part     = "\\s+OR\\s+\\(p\\.post_date\\s*=\\s*'[^']+'\\s+AND\\s+p\\.ID\\s*$date_op\\s*\\d+\\)";
-			$pattern     = "/\\(?$date(?:$id_part\\))?\\)?/i";
-			$menu_order  = (int) $post->menu_order;
-			$post_id     = (int) $post->ID;
-			$replacement = "(p.menu_order $order_operator $menu_order OR (p.menu_order = $menu_order AND p.ID $order_operator $post_id))";
-
-			return preg_replace( $pattern, $replacement, $where, 1 ) ?? $where;
+		if ( ! $post ) {
+			return $where;
 		}
 
-		return $where;
+		$date_op     = preg_quote( $order_operator === '>' ? '<' : '>', '/' );
+		$date        = "p\\.post_date\\s*$date_op\\s*'[^']+'";
+		$id_part     = "\\s+OR\\s+\\(p\\.post_date\\s*=\\s*'[^']+'\\s+AND\\s+p\\.ID\\s*$date_op\\s*\\d+\\)";
+		$pattern     = "/\\(?$date(?:$id_part\\))?\\)?/i";
+		$menu_order  = (int) $post->menu_order;
+		$post_id     = (int) $post->ID;
+		$replacement = "(p.menu_order $order_operator $menu_order OR (p.menu_order = $menu_order AND p.ID $order_operator $post_id))";
+
+		return preg_replace( $pattern, $replacement, $where, 1 ) ?? $where;
+
 	}
 
 	private function adjacent_orderby( string $orderby, string $direction ): string {
