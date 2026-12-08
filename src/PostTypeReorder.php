@@ -1,6 +1,7 @@
 <?php
 namespace MBCPT;
 
+use WP_Post;
 use WP_Query;
 
 class PostTypeReorder {
@@ -291,39 +292,57 @@ class PostTypeReorder {
 	}
 
 	public function order_previous_post_where( string $where ): string {
-		global $post;
-
-		if ( ! empty( $post->post_type ) && $this->reorderable( $post->post_type ) ) {
-			$where = preg_replace( "/p.post_date < \'[0-9\-\s\:]+\'/i", "p.menu_order > '" . $post->menu_order . "'", $where );
-		}
-		return $where;
+		return $this->replace_adjacent_date_compare( $where, '>' );
 	}
 
 	public function order_previous_post_sort( string $orderby ): string {
-		global $post;
-
-		if ( ! empty( $post->post_type ) && $this->reorderable( $post->post_type ) ) {
-			$orderby = 'ORDER BY p.menu_order ASC LIMIT 1';
-		}
-		return $orderby;
+		return $this->adjacent_orderby( $orderby, 'ASC' );
 	}
 
 	public function order_next_post_where( string $where ): string {
-		global $post;
-
-		if ( ! empty( $post->post_type ) && $this->reorderable( $post->post_type ) ) {
-			$where = preg_replace( "/p.post_date > \'[0-9\-\s\:]+\'/i", "p.menu_order < '" . $post->menu_order . "'", $where );
-		}
-		return $where;
+		return $this->replace_adjacent_date_compare( $where, '<' );
 	}
 
 	public function order_next_post_sort( string $orderby ): string {
-		global $post;
+		return $this->adjacent_orderby( $orderby, 'DESC' );
+	}
 
-		if ( ! empty( $post->post_type ) && $this->reorderable( $post->post_type ) ) {
-			$orderby = 'ORDER BY p.menu_order DESC LIMIT 1';
+	/**
+	 * Core matches the adjacent post by post_date, and since 6.9 by ID when the dates are equal.
+	 * Reorderable types do the same with menu_order, so equal orders still resolve to one neighbor.
+	 */
+	private function replace_adjacent_date_compare( string $where, string $order_operator ): string {
+		$post = $this->reorderable_post();
+
+		if ( ! $post ) {
+			return $where;
 		}
+
+		$date_operator = $order_operator === '>' ? '<' : '>';
+		$menu_order    = (int) $post->menu_order;
+		$post_id       = (int) $post->ID;
+		$comparison    = "(p.menu_order $order_operator $menu_order OR (p.menu_order = $menu_order AND p.ID $order_operator $post_id))";
+
+		// WordPress 6.9 also matches the same post_date and an ID. 0 makes that branch false.
+		return str_replace(
+			[ "p.post_date $date_operator '{$post->post_date}'", "p.post_date = '{$post->post_date}'" ],
+			[ $comparison, '0' ],
+			$where
+		);
+	}
+
+	private function adjacent_orderby( string $orderby, string $direction ): string {
+		if ( $this->reorderable_post() ) {
+			return "ORDER BY p.menu_order $direction, p.ID $direction LIMIT 1";
+		}
+
 		return $orderby;
+	}
+
+	private function reorderable_post(): ?WP_Post {
+		$post = get_post();
+
+		return $post && $post->post_type && $this->reorderable( $post->post_type ) ? $post : null;
 	}
 
 	private function reorderable( string $post_type ): bool {
