@@ -312,23 +312,23 @@ class PostTypeReorder {
 	 * Reorderable types do the same with menu_order, so equal orders still resolve to one neighbor.
 	 */
 	private function replace_adjacent_date_compare( string $where, string $order_operator ): string {
-
 		$post = $this->reorderable_post();
 
 		if ( ! $post ) {
 			return $where;
 		}
 
-		$date_op     = preg_quote( $order_operator === '>' ? '<' : '>', '/' );
-		$date        = "p\\.post_date\\s*$date_op\\s*'[^']+'";
-		$id_part     = "\\s+OR\\s+\\(p\\.post_date\\s*=\\s*'[^']+'\\s+AND\\s+p\\.ID\\s*$date_op\\s*\\d+\\)";
-		$pattern     = "/\\(?$date(?:$id_part\\))?\\)?/i";
-		$menu_order  = (int) $post->menu_order;
-		$post_id     = (int) $post->ID;
-		$replacement = "(p.menu_order $order_operator $menu_order OR (p.menu_order = $menu_order AND p.ID $order_operator $post_id))";
+		$date_operator = $order_operator === '>' ? '<' : '>';
+		$menu_order    = (int) $post->menu_order;
+		$post_id       = (int) $post->ID;
+		$comparison    = "(p.menu_order $order_operator $menu_order OR (p.menu_order = $menu_order AND p.ID $order_operator $post_id))";
 
-		return preg_replace( $pattern, $replacement, $where, 1 ) ?? $where;
-
+		// WordPress 6.9 also matches the same post_date and an ID. 0 makes that branch false.
+		return str_replace(
+			[ "p.post_date $date_operator '{$post->post_date}'", "p.post_date = '{$post->post_date}'" ],
+			[ $comparison, '0' ],
+			$where
+		);
 	}
 
 	private function adjacent_orderby( string $orderby, string $direction ): string {
@@ -340,7 +340,7 @@ class PostTypeReorder {
 	}
 
 	private function reorderable_post(): ?WP_Post {
-		global $post;
+		$post = get_post();
 
 		return $post && $post->post_type && $this->reorderable( $post->post_type ) ? $post : null;
 	}
