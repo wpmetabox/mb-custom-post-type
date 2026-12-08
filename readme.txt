@@ -5,7 +5,7 @@ Tags: custom post type, custom post types, custom taxonomies, custom taxonomy, p
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.13.2
+Stable tag: 2.13.3
 License: GPLv2 or later
 
 Create and manage custom post types and custom taxonomies with an easy-to-use UI in WordPress.
@@ -76,6 +76,10 @@ If you like this plugin, you might also like our other WordPress products:
 1. Edit custom post type - Taxonomies tab
 
 == Changelog ==
+
+= 2.13.3 - 2026-12-08 =
+
+- Fix previous/next post links for reordered post types on WordPress 6.9+ (#139)
 
 = 2.13.2 - 2026-11-28 =
 

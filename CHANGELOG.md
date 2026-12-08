@@ -1,3 +1,7 @@
+### 2.13.3 - 2026-12-08
+
+- Fix previous/next post links for reordered post types on WordPress 6.9+ (#139)
+
 ### 2.13.2 - 2026-11-28
 
 - Fix the status toggle column missing in Meta Box AIO (#123)
