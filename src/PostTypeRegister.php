@@ -5,11 +5,7 @@ use WP_Post;
 use MetaBox\Support\Arr;
 
 class PostTypeRegister extends Register {
-	/**
-	 * Endpoint mask constants supported by the endpoint mask setting.
-	 *
-	 * @var string[]
-	 */
+	// Endpoint mask constants that users can select.
 	public const EP_MASKS = [
 		'EP_NONE',
 		'EP_PERMALINK',
@@ -342,29 +338,21 @@ class PostTypeRegister extends Register {
 	}
 
 	/**
-	 * Convert the endpoint mask constant name to its integer value.
-	 *
-	 * WordPress does not resolve string constants passed in rewrite['ep_mask'].
+	 * Change the endpoint mask constant name to its integer value.
+	 * WordPress does not resolve constant names in rewrite['ep_mask'].
 	 */
 	private function parse_ep_mask( array &$settings ): void {
-		$rewrite = Arr::get( $settings, 'rewrite' );
-		if ( ! is_array( $rewrite ) ) {
-			return;
-		}
-
-		$ep_mask = $rewrite['ep_mask'] ?? null;
-
-		// Keep already-resolved integer values from imported data.
-		if ( is_int( $ep_mask ) ) {
+		$ep_mask = $settings['rewrite']['ep_mask'] ?? null;
+		if ( ! is_string( $ep_mask ) ) {
 			return;
 		}
 
 		if ( in_array( $ep_mask, self::EP_MASKS, true ) ) {
-			Arr::set( $settings, 'rewrite.ep_mask', constant( $ep_mask ) );
+			$settings['rewrite']['ep_mask'] = constant( $ep_mask );
 			return;
 		}
 
-		// Empty or invalid value: let WordPress use its default.
+		// Remove an empty or unknown value. WordPress then uses its default value.
 		unset( $settings['rewrite']['ep_mask'] );
 	}
 
