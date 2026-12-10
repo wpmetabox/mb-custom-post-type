@@ -378,6 +378,11 @@ const CapabilityControls = [
 	{ value: 'custom', label: __( 'Custom', 'mb-custom-post-type' ) },
 ];
 
+const EpMaskControls = [
+	{ value: '', label: __( 'Default (EP_PERMALINK)', 'mb-custom-post-type' ) },
+	...MBCPT.ep_mask_options.map( value => ( { value, label: value } ) ),
+];
+
 export const AdvancedControls = [
 	{
 		type: 'textarea',
@@ -469,6 +474,14 @@ export const AdvancedControls = [
 		label: __( 'Prepended permalink structure', 'mb-custom-post-type' ),
 		description: __( 'Example: if your permalink structure is /blog/, then your links will be: false -> /news/, true -> /blog/news/.', 'mb-custom-post-type' ),
 		tooltip: __( 'Whether the custom permastruct should be prepended', 'mb-custom-post-type' ),
+	},
+	{
+		type: 'select',
+		name: 'rewrite.ep_mask',
+		label: __( 'Endpoint mask', 'mb-custom-post-type' ),
+		description: __( 'Endpoint mask to assign to the rewrite rules. Leave as default unless you need to support custom endpoints.', 'mb-custom-post-type' ),
+		tooltip: __( 'Endpoint mask used for the post type permalink structure', 'mb-custom-post-type' ),
+		options: EpMaskControls,
 	},
 	{
 		type: 'checkbox',

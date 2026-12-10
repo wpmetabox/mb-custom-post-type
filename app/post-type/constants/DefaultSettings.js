@@ -64,6 +64,7 @@ const DefaultSettings = {
 	rewrite            : {
 		slug      : '',
 		with_front: false,
+		ep_mask   : '',
 	},
 	query_var       : true,
 	can_export      : true,
